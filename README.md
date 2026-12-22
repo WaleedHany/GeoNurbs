@@ -1,34 +1,34 @@
 # GeoNurbs
 
-GeoNurbs is a C# library for creating, editing, and intersecting curves and surfaces in 3D. You can use it to draw a smooth path through a set of points, sweep a profile along that path, or find where two surfaces meet. You can run these calculations in a console app without a graphics engine.
+GeoNurbs is a C# library for creating, editing, and intersecting curves and surfaces in 3D.
 
-GeoNurbs supports **Bézier curves and surfaces, B-splines, and NURBS** (Non-Uniform Rational B-Splines). These are ways to describe shapes using points and mathematical rules. They let you model anything from a circular arc to the curved body of a boat.
+GeoNurbs applies Parametric forms of curves and surfaces, the library supports **Bézier, B-splines, and NURBS curves and surfaces** (Non-Uniform Rational B-Splines) which are essential forms used in most CAD and moddeling applications. Parametric forms describe shapes using points and mathematical rules. And can be used in modeling anything from a circular arc to complex shapes.
 
 > **Development status** — GeoNurbs is under active development. Some intersections can be incomplete, especially when curves or surfaces barely touch. Solid modeling is planned.
 
-## What can you do with GeoNurbs?
+## Current supported geometry and operations
 
-| Task | What you can do |
+| Feature | Description |
 | --- | --- |
-| Create curves and surfaces | Use control points to guide a shape, or make it pass through the points you provide. This second approach is called *interpolation*. |
-| Guide a curve | Set the tangent at the ends, at selected points, or at every point you supply. This controls how the curve passes through those points. |
-| Build a surface from a curve | Rotate a profile around an axis to make a vase, or sweep a profile along a path to make a pipe. |
-| Split a curve | Cut a curve into two pieces or extract just the section between two positions. |
-| Refine a shape | Insert knots to add control points without changing the shape of a B-spline or NURBS curve or surface. You can then adjust smaller parts of the shape. |
-| Project a point | Find the closest point on a curve or surface and its local coordinates. For example, snap a mouse click to a curve. |
-| Inspect a shape | Find a point, the direction of a curve (its tangent), or a direction perpendicular to a surface (its normal). |
-| Find intersections | Find where two curves, a curve and a surface, or two surfaces meet. Results can include individual points, overlapping sections, and closed loops. |
+| Curves and surfaces creation| Shaped can be drawn given control points, or by interpolation through the given points.<br>Bézier curves<br>Catmull–Rom and Bessel–Overhauser interpolation curves<br>BSplines and NURBS curves<br>General Interpolation B-Spline curves<br>Circular and Eliptical curves |
+| Curve Shape Guidance | By setting/modifying tangents at the ends, selected points, or at every given point. This controls how the curve interpolates points. |
+| Build a surface from a curve | Surface of Revolution: Rotate a profile around an axis to make a vase.<br>Swept Surface: sweep a profile along a path to make a pipe. |
+| Shape Splitting | Cut a curve or surface into separate pieces or extract just the section between two positions. |
+| Shape Refieining | Insert knots to add control points without changing the shape of a curve or surface. You can then adjust smaller parts of the shape. |
+| Point Projection | Find the closest point on a curve or surface and its local coordinates. For example, snap a mouse click to a curve. |
+| Shape Evaluation | Find a point, the direction of a curve (its tangent), or a direction perpendicular to a surface (its normal).<br>Finding iso-parametric curves on surfaces. |
+| Find intersections | Curve–curve, curve–surface and surface–surface intersections. Including isolated contacts, tangential and near tangential intersections and overlaping curves.<br>Results can include individual points, overlapping sections, and closed loops. |
 
 ## Quick start
 
-Install the .NET 8 SDK or later. From the folder containing [GeoNurbs.sln](GeoNurbs.sln), create a console app and add a reference to the library.
+Create a console app and add a reference to the library.
 
 ```sh
 dotnet new console -n GeoNurbsDemo -f net8.0
 dotnet add GeoNurbsDemo/GeoNurbsDemo.csproj reference Geometry/GeoNurbs.Geometry.csproj
 ```
 
-### Create and split a curve
+### Example 1; Create and split a curve
 
 Replace `GeoNurbsDemo/Program.cs` with this example. The first and last points mark the ends of the curve. The two middle control points pull it upward.
 
@@ -67,7 +67,7 @@ Right starts at (4.00, 3.00, 0.00)
 
 The number `u` tells you where to evaluate the curve. In this example, `0` is the start and `1` is the end. Splitting at `0.5` divides the parameter range in half. On an uneven curve, the two pieces can have different lengths. The original curve stays unchanged.
 
-### Intersect two surfaces
+### Example 2: Intersect two surfaces
 
 Imagine a flat sheet lying on a table and a second sheet standing upright through it. The sheets meet along a straight line. In this example, that line runs from **(0, 0.25, 0)** to **(1, 0.25, 0)**.
 
@@ -126,15 +126,13 @@ UV2 = (0.500, 0.500)
 
 Here, `Boundary` means the solver reached the edge of a surface.
 
-## Understanding intersection results
+#### Example 2 - cont: Understanding intersection results
 
-| What you want to intersect | Method |
+| Shapes to be intersected | Method |
 | --- | --- |
 | Two curves | `CurveBase.FindCurveIntersections` |
 | A surface and a curve | `SurfaceBase.FindSurfaceToCurveIntersections` |
 | Two surfaces | `SurfaceBase.FindSurfaceIntersections` |
-
-Two surfaces can meet at a single point or along several separate curves. Check each [result](Geometry/Surfaces/Surfacebase/Intersections/SurfaceIntersectionPoint.cs) individually.
 
 | Property | Meaning |
 | --- | --- |
@@ -145,18 +143,7 @@ Two surfaces can meet at a single point or along several separate curves. Check 
 | `IsClosedLoop` | Whether the curve returns to its starting point. |
 | `Termination`, `StartTermination`, `EndTermination` | Why the solver stopped tracing the curve. |
 
-Use the same parameter value on the 3D curve and both p-curves to compare corresponding positions. A p-curve can be missing if the solver cannot verify its UV coordinates. The original samples are still available in `ParameterPoints`.
-
-## Supported geometry and operations
-
-| Feature | Details |
-| --- | --- |
-| Curves | Bézier curves<br>Catmull–Rom and Bessel–Overhauser interpolation<br>B-spline and NURBS curves<br>Circular arcs |
-| Surfaces | Bézier patches<br>NURBS surfaces<br>B-spline interpolation surfaces<br>Surfaces of revolution<br>Swept surfaces |
-| Interpolation | Uniform, chord-length, and centripetal spacing where supported<br>B-spline curves with optional derivatives at selected points |
-| Evaluation | Positions, tangents, normals, and first and second derivatives<br>Point projection, closest-point queries, and point inversion (finding the local coordinates of a known point) |
-| Editing and extraction | Curve splitting and subcurve extraction<br>Curve knot insertion and refinement<br>Surface knot insertion in U or V<br>Boundary curves and curves with a fixed U or V value |
-| Intersections | Curve–curve, curve–surface, and surface–surface intersections<br>Isolated contacts, overlapping curve segments, and 3D and UV intersection curves |
+**- More information can be found in the documentation.**
 
 ## Compatibility
 
@@ -169,33 +156,40 @@ Use the same parameter value on the 3D curve and both p-curves to compare corres
 
 Building from source requires the .NET 8 SDK or later. .NET Framework does not support .NET Standard 2.1. See [Microsoft’s compatibility table](https://learn.microsoft.com/en-us/dotnet/standard/net-standard).
 
-## Known limitations
-
-- Fitted curves can be less accurate between sample points. For precision work, check how closely the curve follows both surfaces.
-- The curve–curve checks include a failing case where two curves cross twice within one sampling interval at very shallow angles.
-- A boundary overlap regression check fails when local trace continuation is disabled. Local trace continuation is enabled by default.
-- Adaptive surface subdivision is experimental.
-
-## Proposed roadmap
+## Future development
 
 - **Surface trimming** — Use curves on a surface to mark which areas to keep or remove.
 - **Boundary representation (B-Rep)** — Connect points, edges, and faces and check whether they form a closed shell.
-- **Solid modeling** — Combine solids, subtract one from another, or keep only the volume they share.
+- **Boolean Operations** — Combine solids, subtract one from another, or keep only the volume they share.
 - **File exchange** — Explore importing and exporting STEP and IGES files.
 - **Accuracy and performance** — Improve intersections near surface edges and seams, check errors between samples, and expand the tests that track accuracy and speed.
 
-## Run selected checks
 
-The check projects are console applications. Run them individually from the solution directory.
+## References
 
-```sh
-dotnet run --project Tests/MatrixChecks -c Release
-dotnet run --project Tests/CurveIntersectionChecks -c Release
-dotnet run --project Tests/CurveSurfaceIntersectionChecks -c Release
-dotnet run --project Tests/IntersectionTraceFilteringChecks -c Release
-```
+GeoNurbs draws on established computational geometry,
+computer graphics and numerical analysis literature.
 
-## Mathematical references
+### Geometric modeling
 
-- Les Piegl and Wayne Tiller, *The NURBS Book*, second edition. Basis functions, rational curves and surfaces, knot operations and interpolation.
-- Nicholas M. Patrikalakis, Takashi Maekawa and Wonjoon Cho, *Shape Interrogation for Computer Aided Design and Manufacturing*. Surface intersection directions, curvature and tangential contact.
+- Les Piegl and Wayne Tiller,
+  *The NURBS Book*, 2nd Edition, 1997.
+- Samuel R. Buss,
+  *3-D Computer Graphics: A Mathematical Introduction with OpenGL*.
+- John Vince,
+  *Mathematics for Computer Graphics*, 7th Edition.
+
+### Intersection algorithms
+
+- Ling Huang and Xinxiong Zhu,
+  [A Practical Algorithm for Surface/Surface Intersection](https://www.linghuang.org/research/paper/intersection.htm).
+- Nicholas M. Patrikalakis, Takashi Maekawa and Wonjoon Cho,
+  *Shape Interrogation for Computer Aided Design and Manufacturing*.
+  
+  ### Numerical methods
+
+- Gene H. Golub and Charles F. Van Loan,
+  *Matrix Computations*, 4th Edition, 2013.
+- Nicholas J. Higham,
+  *Accuracy and Stability of Numerical Algorithms*, 2002.
+
