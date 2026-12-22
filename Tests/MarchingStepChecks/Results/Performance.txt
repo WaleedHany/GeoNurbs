@@ -1,0 +1,68 @@
+MARCHING STEP CONTROL - LOCAL PERFORMANCE AND VALIDATION REPORT
+
+Defaults: InitialStep=0.05, MaximumStep=0.2, ChordTolerance=0.01, MaximumTangentTurn=0.3 rad.
+The new path is enabled by default. UseCurvatureStepControl=false selects the previous step and closure logic.
+Cases with Max1.5 in their name explicitly set MaximumStep=1.5 for BOTH modes.
+
+Method: Release .NET 8, DOTNET_TieredCompilation=0 for the benchmark process, warmed code.
+Trace medians: 9 batches x 50 solves. Full-solve medians: 7 batches x 3 solves, alternating old/new order.
+Full solves include uniform grid sampling where applicable, initial-point search, duplicate checks, marching and NURBS fitting.
+Geometry construction, rendering, viewer updates and UI overhead are excluded. Values are machine-specific.
+
+FULL SOLVES (milliseconds per solve):
+HalfCylindersGrid: 7.4177 -> 5.0669 ms (-31.7% time); points 1214 -> 324
+CircleGrid: 9.2256 -> 8.8754 ms (-3.8% time); points 127 -> 35
+TangentCylindersAdaptive: 30.8698 -> 31.2032 ms (+1.1% time); points 43 -> 43
+
+ISOLATED MARCHING (milliseconds per trace solve):
+Straight40: 0.306602 -> 0.123072 ms (-59.9% time); points 801 -> 207
+  Max checked chord error 0 -> 0; requested tolerance 0.01.
+  New attempts 206, endpoint correction failures 0, midpoint corrections 0, Newton updates 0.
+Straight40Max1.5: 0.301424 -> 0.029576 ms (-90.2% time); points 801 -> 49
+  Max checked chord error 0 -> 0; requested tolerance 0.01.
+  New attempts 48, endpoint correction failures 0, midpoint corrections 0, Newton updates 0.
+CircleR1: 0.168880 -> 0.090972 ms (-46.1% time); points 127 -> 35
+  Max checked chord error 0.00031274446 -> 0.0053387991; requested tolerance 0.01.
+  New attempts 34, endpoint correction failures 0, midpoint corrections 35, Newton updates 137.
+CircleR10Max1.5: 1.057374 -> 0.201854 ms (-80.9% time); points 1258 -> 80
+  Max checked chord error 3.1249854e-05 -> 0.0099980072; requested tolerance 0.01.
+  New attempts 79, endpoint correction failures 0, midpoint corrections 80, Newton updates 310.
+TightCircle: 0.078804 -> 0.123512 ms (+56.7% time); points 57 -> 53
+  Max checked chord error 0.0035654876 -> 9.9294289e-05; requested tolerance 0.0001.
+  New attempts 69, endpoint correction failures 1, midpoint corrections 66, Newton updates 167.
+Tangent40: 0.178810 -> 0.300566 ms (+68.1% time); points 223 -> 223
+  Max checked chord error 0 -> 0; requested tolerance 0.01.
+  New attempts 222, endpoint correction failures 0, midpoint corrections 0, Newton updates 0.
+NearTangentCircle: 0.054096 -> 0.078464 ms (+45.0% time); points 64 -> 43
+  Max checked chord error 0.0016878734 -> 0.0054596793; requested tolerance 0.01.
+  New attempts 42, endpoint correction failures 0, midpoint corrections 37, Newton updates 106.
+Crossing: 0.089858 -> 0.061350 ms (-31.7% time); points 224 -> 98
+  Max checked chord error 0 -> 0; requested tolerance 0.01.
+  New attempts 96, endpoint correction failures 0, midpoint corrections 0, Newton updates 0.
+Wavy: 0.188430 -> 0.501932 ms (+166.4% time); points 137 -> 163
+  Max checked chord error 0.0035984044 -> 0.00096731865; requested tolerance 0.001.
+  New attempts 218, endpoint correction failures 0, midpoint corrections 174, Newton updates 702.
+NearbyBranches: 0.046418 -> 0.072408 ms (+56.0% time); points 113 -> 113
+  Max checked chord error 0 -> 0; requested tolerance 0.01.
+  New attempts 112, endpoint correction failures 0, midpoint corrections 0, Newton updates 0.
+
+VALIDATION:
+890 tangency/comparison checks passed; 102 editor workflow checks passed.
+23 additional robustness checks passed, including circles at radii 0.001, 1 and 1000, first-lap closure, boundary arcs, oversized initial steps, explicit failures, higher-order crossings and isolated contacts.
+10 trace scenarios passed in each mode. The NEW mode additionally met analytic/dense-sampled chord tolerances in these scenarios.
+Each full-solve batch checked expected curve counts/terminations, point residual <=1.01e-7, and 201 samples per fitted NURBS against its known analytic surfaces.
+Desktop Release build succeeded with 0 errors and 13 existing nullable/package-audit warnings.
+
+TRADE-OFFS AND LIMITS:
+Smooth ordinary traces improve; tangential and nearby-branch traces can be slower because the previous controller already allowed near-tangent growth.
+Tight-circle and wavy legacy runs did NOT meet the newly requested chord tolerance; their speed comparison is not at equal accuracy.
+The old tight-circle trace traveled about two laps before closing; the new trace closes on its first lap.
+Fewer points mean larger approximation error in some easy curves, while remaining within the specified tested tolerances.
+The new corrected-midpoint and tangent checks are local safeguards, not certified global topology or whole-segment error bounds for every possible surface.
+
+CODE:
+Geometry/Surfaces/SurfaceBase.Marching.cs: settings, controller integration, retry validation, closure, diagnostics.
+Geometry/Surfaces/SurfaceBase.MarchingStepControl.cs: curvature estimate and corrected-midpoint validation.
+Geometry/Surfaces/SurfaceBase.Intersections.cs, SurfaceBase.AdaptiveIntersections.cs, SurfaceBase.BezierIntersections.cs: optional marching settings forwarded through each solve.
+Geometry/Surfaces/SurfaceMarchingStepLegacy.cs: commented snapshot of the previous TraceMarch.
+Tests/MarchingStepChecks/README.md: repeatable commands and benchmark details.

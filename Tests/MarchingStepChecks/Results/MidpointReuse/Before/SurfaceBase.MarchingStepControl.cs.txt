@@ -1,0 +1,132 @@
+using Geometry.Vectors;
+
+namespace Geometry.Surfaces;
+
+/// <summary>Optional per-solve counters. Use a separate instance for each concurrent solve.</summary>
+public sealed class MarchingStepDiagnostics
+{
+  public int PredictionAttempts { get; internal set; }
+  public int CorrectionFailures { get; internal set; }
+  public int GeometricRejections { get; internal set; }
+  public int MidpointChecks { get; internal set; }
+  public int MidpointCorrections { get; internal set; }
+  public int NewtonIterations { get; internal set; }
+  public int AcceptedSegments { get; internal set; }
+}
+
+public abstract partial class SurfaceBase
+{
+  /// <summary>
+  /// Limits the proposed tangent-projected step using curvature estimated
+  /// from the preceding segment and its change in unit tangent.
+  /// </summary>
+  /// <remarks>
+  /// For a circle with curvature k and sagitta tolerance e, let r=e*k.
+  /// Its allowed chord has tangent projection 2*(1-r)*sqrt(r*(2-r))/k.
+  /// Also limit turning to MaximumTangentTurn. This is a local estimate,
+  /// not a geometric guarantee; the corrected midpoint validates each segment.
+  /// Straight or invalid estimates keep the proposed step, whose growth is
+  /// already limited by the acceptance logic in TraceMarch.
+  /// Related reference: Huang and Zhu, A Practical Algorithm for Surface/Surface
+  /// Intersection, Section 2.4 (curvature/chord-tolerance step selection).
+  /// The tangent-projection formula above is derived from circle geometry;
+  /// it is not a literal transcription of that paper's step formula.
+  /// https://www.linghuang.org/research/paper/intersection.htm
+  /// </remarks>
+  private static double ChooseCurvatureLimitedMarchStep(List<MarchingPoint> points,
+      Vector3D tangent, double proposed, MarchingSettings settings)
+  {
+    double result = Math.Clamp(proposed, settings.MinimumStep, settings.MaximumStep);
+    if (points.Count < 2) return result;
+    var previous = points[^2];
+    double length = (points[^1].Point - previous.Point).Norm();
+    double angle = Math.Atan2(previous.Tangent.CrossProduct(tangent).Norm(),
+        Math.Clamp(previous.Tangent.DotProduct(tangent), -1, 1));
+
+    if (!(length > 0) || !double.IsFinite(length) || !double.IsFinite(angle) || angle <= 1e-8)
+      return result;
+    double curvature = angle / length;
+    // 2*sin(angle/4)^2 avoids cancellation in 1-cos(angle/2).
+    double ratio = Math.Min(settings.ChordTolerance * curvature, 
+      2 * Math.Pow(Math.Sin(settings.MaximumTangentTurn / 4), 2));
+
+    double limit = 2 * (1 - ratio) * Math.Sqrt(ratio * (2 - ratio)) / curvature;
+    return double.IsFinite(limit) && limit > 0
+        ? Math.Max(settings.MinimumStep, Math.Min(result, limit)) : result;
+  }
+
+  /// <summary>
+  /// Verifies a corrected segment's tangent continuity and a corrected
+  /// midpoint's distance to its chord before allowing a larger marching step.
+  /// </summary>
+  /// <remarks>
+  /// The midpoint is constrained to half the tangent-projected step. A UV
+  /// midpoint already satisfying the position/plane constraints is reused;
+  /// otherwise the same corrector as the endpoint is applied. Normal alignment
+  /// is additionally required for tangential contact. These local tests reduce
+  /// branch jumps and missed bending but do not certify global topology or
+  /// bound the deviation everywhere along an arbitrary intersection curve.
+  /// </remarks>
+  private static bool ValidateMarchSegment(SurfaceBase s1, SurfaceBase s2,
+      double[] from, double[] to, Vector3D origin, Vector3D tangent, double step,
+      MarchingPoint endpoint, bool repeatedContact, MarchingSettings settings, out int iterations)
+  {
+    iterations = 0;
+    double minimumDot = Math.Cos(settings.MaximumTangentTurn);
+    if (endpoint.Tangent.DotProduct(tangent) < minimumDot) return false;
+    if (settings.StepDiagnostics is { } diagnostics) diagnostics.MidpointChecks++;
+    var middle = new double[4];
+    for (int k = 0; k < 4; k++) middle[k] = .5 * (from[k] + to[k]);
+    var p1 = s1.Evaluate(middle[0], middle[1]);
+    var p2 = s2.Evaluate(middle[2], middle[3]);
+    double tolerance = repeatedContact ? Math.Min(settings.DistanceTolerance, 1e-9) : settings.DistanceTolerance;
+    bool alreadyCorrected = IsVectorFinite(p1) && IsVectorFinite(p2) &&
+        (p1 - p2).Norm() <= tolerance && Math.Abs((p1 - origin).DotProduct(tangent) - step * .5) <= tolerance;
+    if (alreadyCorrected && repeatedContact)
+    {
+      var n1 = s1.CalculateNormal(middle[0], middle[1]).Normal.Normalize();
+      var n2 = s2.CalculateNormal(middle[2], middle[3]).Normal.Normalize();
+      alreadyCorrected = IsVectorFinite(n1) && IsVectorFinite(n2) && n1.Norm() > 0 && n2.Norm() > 0 &&
+          Math.Min((n1 - n2).Norm(), (n1 + n2).Norm()) <= settings.ExactTangencyThreshold;
+    }
+    if (!alreadyCorrected)
+    {
+      if (settings.StepDiagnostics is { } counters) counters.MidpointCorrections++;
+      bool corrected = repeatedContact
+          ? TryFindTangentialIntersection(s1, s2, middle, origin, tangent, step * .5, settings, out iterations)
+          : CorrectMarch(s1, s2, middle, origin, tangent, step * .5, settings, out iterations);
+      if (settings.StepDiagnostics is { } stats) stats.NewtonIterations += iterations;
+      if (!corrected) return false;
+      p1 = s1.Evaluate(middle[0], middle[1]);
+    }
+
+    var chord = endpoint.Point - origin;
+    double chordSquared = chord.DistanceSquared();
+    if (!(chordSquared > 0) || !double.IsFinite(chordSquared) || !IsVectorFinite(p1)) return false;
+    double fraction = Math.Clamp((p1 - origin).DotProduct(chord) / chordSquared, 0, 1);
+    if ((p1 - (origin + fraction * chord)).Norm() > settings.ChordTolerance) return false;
+
+    // Check midpoint direction as well: compatible endpoints alone can hide a turn.
+    var f1 = s1.CalculateNormal(middle[0], middle[1]);
+    var f2 = s2.CalculateNormal(middle[2], middle[3]);
+    var normal1 = f1.Normal.Normalize();
+    var normal2 = f2.Normal.Normalize();
+    if (!IsVectorFinite(normal1) || !IsVectorFinite(normal2) || normal1.Norm() == 0 || normal2.Norm() == 0) return false;
+    var cross = normal1.CrossProduct(normal2);
+    Vector3D direction;
+    if (!repeatedContact && cross.Norm() > settings.ExactTangencyThreshold)
+      direction = cross.Normalize();
+    else
+    {
+      var analysis = ClassifyTangency(s1, s2, middle[0], middle[1], middle[2], middle[3], settings.ExactTangencyThreshold);
+      if (repeatedContact && analysis.Kind != TangencyKind.RepeatedDirection) return false;
+      if (analysis.Directions.Count == 0) return false;
+      direction = analysis.Directions[0];
+      for (int i = 1; i < analysis.Directions.Count; i++)
+        if (Math.Abs(analysis.Directions[i].DotProduct(tangent)) > Math.Abs(direction.DotProduct(tangent)))
+          direction = analysis.Directions[i];
+    }
+    if (direction.DotProduct(tangent) < 0) direction = -direction;
+    return direction.DotProduct(tangent) >= minimumDot && direction.DotProduct(endpoint.Tangent) >= minimumDot;
+  }
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Geometry/Vectors/*.cs" Link="Vectors/%(Filename)%(Extension)" />
+    <Compile Include="../../Geometry/Surfaces/SurfaceBase.Marching.cs" Link="SurfaceBase.Marching.cs" />
+    <Compile Include="../../Geometry/Surfaces/SurfaceBase.ContactMarching.cs" Link="SurfaceBase.ContactMarching.cs" />
+  </ItemGroup>
+</Project>

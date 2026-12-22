@@ -1,0 +1,23 @@
+[
+  {
+    "Name": "HalfCylindersGrid",
+    "LegacyMilliseconds": 8.021166666666668,
+    "NewMilliseconds": 5.468566666666667,
+    "LegacyPoints": 1214,
+    "NewPoints": 324
+  },
+  {
+    "Name": "CircleGrid",
+    "LegacyMilliseconds": 9.736733333333333,
+    "NewMilliseconds": 9.213633333333332,
+    "LegacyPoints": 127,
+    "NewPoints": 35
+  },
+  {
+    "Name": "TangentCylindersAdaptive",
+    "LegacyMilliseconds": 32.73223333333333,
+    "NewMilliseconds": 32.293,
+    "LegacyPoints": 43,
+    "NewPoints": 43
+  }
+]

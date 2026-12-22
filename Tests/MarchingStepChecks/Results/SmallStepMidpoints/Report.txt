@@ -1,0 +1,43 @@
+SMALL-STEP MIDPOINT SKIPPING
+
+Configuration: MidpointCheckStepThreshold defaults to 0.01 model units. Zero disables skipping.
+Effective cutoff = min(MidpointCheckStepThreshold, ChordTolerance). Both projected step and actual chord must be at or below the cutoff.
+Endpoint tangent continuity and the existing endpoint position, progress, contact and domain checks remain active.
+Midpoint checks are forced on first segments, retries, entry into near tangency, traces with an initially inconclusive classification, and closing segments.
+This is a heuristic relaxation. Small endpoint distances do not certify the intervening shape or global topology.
+MinimumStep remains 1e-5. Position/chord tolerances are unchanged.
+
+VALIDATION:
+15 targeted small-step checks pass; 8 reuse checks, 23 robustness checks, 890 tangency checks and 102 editor checks pass.
+All 11 trace fixtures have identical point counts, positional residuals, checked chord errors and travel lengths with skipping enabled/disabled.
+Three complete NURBS solve fixtures retain expected branch counts, terminations and fit checks.
+Desktop Release build: 0 errors, 13 existing warnings.
+
+LOCAL RELEASE TIMING:
+Strict cutoff 0 versus relaxed cutoff 0.01; all other settings identical. Native-code tiering disabled for benchmark runs.
+Trace medians: 9 batches of 50 solves. Full solves: 7 batches of 3 solves. No rendering/UI overhead.
+Separate timing runs include machine/runtime variation; small differences in cases with no skipped checks are not speedups.
+
+Straight40: 0.166276 -> 0.175578 ms; midpoint checks 206 -> 206; skipped 0; points 207
+Straight40Max1.5: 0.032766 -> 0.031888 ms; midpoint checks 48 -> 48; skipped 0; points 49
+CircleR1: 0.095496 -> 0.105516 ms; midpoint checks 35 -> 35; skipped 0; points 35
+CircleR10Max1.5: 0.208422 -> 0.206920 ms; midpoint checks 80 -> 80; skipped 0; points 80
+TightCircle: 0.134274 -> 0.124394 ms; midpoint checks 67 -> 67; skipped 0; points 53
+Tangent40: 0.293738 -> 0.337346 ms; midpoint checks 222 -> 218; skipped 4; points 223
+TangentSmallSteps: 1.083852 -> 0.667990 ms; midpoint checks 812 -> 2; skipped 810; points 813
+NearTangentCircle: 0.082376 -> 0.088402 ms; midpoint checks 43 -> 41; skipped 2; points 43
+Crossing: 0.071330 -> 0.066776 ms; midpoint checks 96 -> 88; skipped 8; points 98
+Wavy: 0.514128 -> 0.524072 ms; midpoint checks 174 -> 174; skipped 0; points 163
+NearbyBranches: 0.089688 -> 0.080656 ms; midpoint checks 112 -> 112; skipped 0; points 113
+
+FULL SOLVES:
+HalfCylindersGrid: 5.4686 -> 5.9611 ms; points 324
+CircleGrid: 9.2136 -> 9.7959 ms; points 35
+TangentCylindersAdaptive: 32.2930 -> 32.9787 ms; points 43
+
+The 0.005-step tangential fixture skips 810 of 812 midpoint checks and reduces measured trace time by about 38%.
+The standard tangent fixture only skips four checks; whole-solve timings show no consistent improvement.
+The exploratory tangential-ring fixture still reaches PointLimit with 9999 merged points in both modes; this pre-existing limitation is unchanged.
+
+Implementation: Geometry/Surfaces/SurfaceBase.MarchingStepControl.cs (skip gate after endpoint tangent validation),
+Geometry/Surfaces/SurfaceBase.Marching.cs (setting, forced checks and validation), and Tests/MarchingStepChecks/SmallStepMidpointChecks.cs.

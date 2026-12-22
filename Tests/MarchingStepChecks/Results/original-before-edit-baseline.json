@@ -1,0 +1,74 @@
+[
+  {
+    "Name": "Straight40",
+    "Mode": "baseline",
+    "Milliseconds": 1.27514,
+    "Points": 801,
+    "Residual": 0,
+    "ChordError": 0,
+    "ChordTolerance": 0.01
+  },
+  {
+    "Name": "CircleR1",
+    "Mode": "baseline",
+    "Milliseconds": 0.77996,
+    "Points": 127,
+    "Residual": 6.123990203832363E-13,
+    "ChordError": 0.00031274446141860146,
+    "ChordTolerance": 0.01
+  },
+  {
+    "Name": "TightCircle",
+    "Mode": "baseline",
+    "Milliseconds": 0.36926000000000003,
+    "Points": 57,
+    "Residual": 5.209741827001679E-08,
+    "ChordError": 0.0035654876258450485,
+    "ChordTolerance": 0.0001
+  },
+  {
+    "Name": "Tangent40",
+    "Mode": "baseline",
+    "Milliseconds": 0.8207599999999999,
+    "Points": 223,
+    "Residual": 0,
+    "ChordError": 0,
+    "ChordTolerance": 0.01
+  },
+  {
+    "Name": "NearTangentCircle",
+    "Mode": "baseline",
+    "Milliseconds": 0.24304,
+    "Points": 64,
+    "Residual": 6.725000000038124E-08,
+    "ChordError": 0.0016878734161809295,
+    "ChordTolerance": 0.01
+  },
+  {
+    "Name": "Crossing",
+    "Mode": "baseline",
+    "Milliseconds": 0.41818,
+    "Points": 224,
+    "Residual": 1.6974435060760477E-14,
+    "ChordError": 0,
+    "ChordTolerance": 0.01
+  },
+  {
+    "Name": "Wavy",
+    "Mode": "baseline",
+    "Milliseconds": 0.82042,
+    "Points": 137,
+    "Residual": 8.335095562014838E-08,
+    "ChordError": 0.003598404449189218,
+    "ChordTolerance": 0.001
+  },
+  {
+    "Name": "NearbyBranches",
+    "Mode": "baseline",
+    "Milliseconds": 0.22362,
+    "Points": 113,
+    "Residual": 4.269046054161674E-18,
+    "ChordError": 0,
+    "ChordTolerance": 0.01
+  }
+]

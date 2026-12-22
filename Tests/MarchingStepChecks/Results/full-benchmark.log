@@ -1,0 +1,9 @@
+{"Name":"HalfCylindersGrid","Mode":"legacy","Points":1214,"Residual":9.117420392504631E-08,"FittingError":4.148452392627178E-05,"PredictionAttempts":1230,"CorrectionFailures":16,"GeometricRejections":0,"MidpointCorrections":0,"NewtonIterations":1208}
+{"Name":"HalfCylindersGrid","Mode":"new","Points":324,"Residual":9.993270076711378E-08,"FittingError":0.00029100737433118695,"PredictionAttempts":324,"CorrectionFailures":0,"GeometricRejections":0,"MidpointCorrections":320,"NewtonIterations":689}
+{"Name":"HalfCylindersGrid","LegacyMilliseconds":7.4177333333333335,"NewMilliseconds":5.066866666666667,"LegacyPoints":1214,"NewPoints":324}
+{"Name":"CircleGrid","Mode":"legacy","Points":127,"Residual":1.6230106147930097E-09,"FittingError":3.695881093290776E-05,"PredictionAttempts":126,"CorrectionFailures":0,"GeometricRejections":0,"MidpointCorrections":0,"NewtonIterations":252}
+{"Name":"CircleGrid","Mode":"new","Points":35,"Residual":4.164948386176093E-08,"FittingError":0.0001296422466250391,"PredictionAttempts":34,"CorrectionFailures":0,"GeometricRejections":0,"MidpointCorrections":35,"NewtonIterations":137}
+{"Name":"CircleGrid","LegacyMilliseconds":9.225633333333333,"NewMilliseconds":8.875433333333334,"LegacyPoints":127,"NewPoints":35}
+{"Name":"TangentCylindersAdaptive","Mode":"legacy","Points":43,"Residual":8.881784197001252E-16,"FittingError":6.280369834735103E-16,"PredictionAttempts":42,"CorrectionFailures":0,"GeometricRejections":0,"MidpointCorrections":0,"NewtonIterations":0}
+{"Name":"TangentCylindersAdaptive","Mode":"new","Points":43,"Residual":8.881784197001252E-16,"FittingError":6.280369834735103E-16,"PredictionAttempts":42,"CorrectionFailures":0,"GeometricRejections":0,"MidpointCorrections":0,"NewtonIterations":0}
+{"Name":"TangentCylindersAdaptive","LegacyMilliseconds":30.869766666666667,"NewMilliseconds":31.203166666666664,"LegacyPoints":43,"NewPoints":43}

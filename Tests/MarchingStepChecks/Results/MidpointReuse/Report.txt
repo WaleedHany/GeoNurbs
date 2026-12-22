@@ -1,0 +1,47 @@
+MIDPOINT EVALUATION REUSE - 2026-11-22
+
+Implemented: segment-local point/frame/unit-normal/second-derivative reuse at immutable surface+UV keys.
+Accepted corrected-trial data is carried to validation/classification; rejected trials are discarded.
+Already-correct contact avoids Newton storage and second derivatives until needed.
+Normal alignment, midpoint chord error, tangent continuity and position tolerances are retained.
+Default MinimumStep changed from 1e-6 to the user-requested 1e-5. DistanceTolerance and ChordTolerance are unchanged.
+The tangential corrector iteration counter was also fixed; previously it always reported zero.
+
+VALIDATION:
+8 targeted reuse checks pass, including corrected curved-contact midpoints and stale-UV rejection.
+Already-correct tangential midpoint: normal/frame evaluations per surface reduced from 4 to 1.
+23 robustness checks, 890 tangency/comparison checks and 102 editor checks pass.
+10 trace scenarios and 3 full-solve fixtures pass at the new default MinimumStep=1e-5.
+Desktop Release build: 0 errors, 13 pre-existing nullable/package-audit warnings.
+
+CONTROLLED TIMING:
+Both Before and After explicitly use MinimumStep=1e-6 and curvature step control enabled to isolate the reuse change.
+Release .NET 8, warmed native code with DOTNET_TieredCompilation=0. Same methodology as the step-control benchmark.
+All 10 trace fixtures have identical point counts, errors, travel and attempt/correction/check/iteration counters in these controlled runs.
+Timings show no consistent improvement; fewer evaluations do not establish an end-to-end speedup in these samples.
+Before and after were separate runs, so small differences include machine/runtime variation.
+
+ISOLATED TRACE milliseconds per solve:
+Straight40: 0.141386 -> 0.147996 ms
+Straight40Max1.5: 0.029910 -> 0.030996 ms
+CircleR1: 0.093526 -> 0.102384 ms
+CircleR10Max1.5: 0.201698 -> 0.222988 ms
+TightCircle: 0.122254 -> 0.139740 ms
+Tangent40: 0.300414 -> 0.330570 ms
+NearTangentCircle: 0.079364 -> 0.105070 ms
+Crossing: 0.066344 -> 0.074448 ms
+Wavy: 0.490920 -> 0.533398 ms
+NearbyBranches: 0.072844 -> 0.075896 ms
+
+COMPLETE SOLVE milliseconds per solve (sampling/search/duplicate checks/marching/fitting, no rendering):
+HalfCylindersGrid: 5.3258 -> 5.3602 ms; points 324
+CircleGrid: 9.2637 -> 9.3349 ms; points 35
+TangentCylindersAdaptive: 32.3011 -> 31.9146 ms; points 43
+
+KNOWN PRE-EXISTING LIMITATION:
+The exploratory surface z=(x*x+y*y-1)^2 versus z=0 has a tangential circle. A complete trace reached PointLimit before reuse and still reaches PointLimit after reuse (9999 merged points with a 5000-point per-orientation budget).
+The corrected-midpoint unit test on this same geometry passes. Whole-loop continuation/closure remains a separate issue; no claim is made that this fixture is solved.
+
+Files ending .cs.txt in Before preserve source snapshots from before this update.
+After contains the controlled equal-cutoff comparison. DefaultMin1e-5 contains validation at the new default.
+Run --midpoint-reuse, --robustness, and --tangent-ring for the corresponding targeted fixtures.
