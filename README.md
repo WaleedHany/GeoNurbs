@@ -10,7 +10,7 @@ GeoNurbs applies Parametric forms of curves and surfaces, the library supports *
 
 | Feature | Description |
 | --- | --- |
-| Curves and surfaces creation| Shapes can be drawn given control points, or by interpolation through the given points.<br>Bézier curves<br>Supported Shapes:<br>Catmull–Rom and Bessel–Overhauser interpolation curves<br>BSplines and NURBS curves<br>General Interpolation B-Spline curves<br>Circular and Eliptical curves |
+| Curves and surfaces creation| Shapes can be drawn given control points, or by interpolation through the given points.<br>Bézier curves. Supported Shapes include:<br>Catmull–Rom and Bessel–Overhauser interpolation curves<br>BSplines and NURBS curves<br>General Interpolation B-Spline curves<br>Circular and Eliptical curves |
 | Curve Shape Guidance | By setting/modifying tangents at the ends, selected points, or at every given point. This controls how the curve interpolates points. |
 | Build a surface from a curve | Surface of Revolution: Rotate a profile around an axis to make a vase.<br>Swept Surface: sweep a profile along a path to make a pipe. |
 | Shape Splitting | Cut a curve or surface into separate pieces or extract just the section between two positions. |
