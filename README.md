@@ -14,8 +14,10 @@ GeoNurbs applies Parametric forms of curves and surfaces, the library supports *
 | **[Intersect two surfaces](#example-2-intersect-two-surfaces)** | **[View the same line in UV coordinates](#example-2-intersect-two-surfaces)** |
 | ![The orange line shows where a horizontal sheet meets a vertical sheet.](docs/images/surface-intersection.png) | ![The orange line lies at V = 0.25 on the horizontal sheet and V = 0.5 on the vertical sheet.](docs/images/uv-curves.png) |
 
-More surface intersections with matching UV plots
+More examples
 
+- [NURBS curve and control points](#nurbs-curve)
+- [NURBS surface](#nurbs-surface)
 - [Two surfaces of revolution](#two-surfaces-of-revolution)
 - [Two crossing cylinders](#two-crossing-cylinders)
 
@@ -31,6 +33,18 @@ More surface intersections with matching UV plots
 | Point Projection | Find the closest point on a curve or surface and its local coordinates. For example, snap a mouse click to a curve. |
 | Shape Evaluation | Find a point, the direction of a curve (its tangent), or a direction perpendicular to a surface (its normal).<br>Finding iso-parametric curves on surfaces. |
 | Find intersections | Curve–curve, curve–surface and surface–surface intersections. Including isolated contacts, tangential and near tangential intersections and overlaping curves.<br>Results can include individual points, overlapping sections, and closed loops. |
+
+### NURBS curve
+
+The green squares are control points. The dashed lines connect them in order. Notice how the orange curve bends toward the middle control points without passing through them.
+
+![Orange NURBS curve with green control points connected by dashed teal lines](docs/images/nurbs-curve-control-points.png)
+
+### NURBS surface
+
+A NURBS surface uses a grid of control points. Moving one can raise or lower part of the surface. The fine lines in this view follow the surface in two directions, called U and V.
+
+![A turquoise NURBS surface with a grid following its ridges and valleys](docs/images/nurbs-surface.png)
 
 ## Quick start
 
