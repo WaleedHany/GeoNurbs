@@ -8,11 +8,16 @@ GeoNurbs applies Parametric forms of curves and surfaces, the library supports *
 
 ## Example gallery
 
-| [Create a NURBS curve](#create-and-split-a-curve) | [Split the curve](#create-and-split-a-curve) |
+| [Create a NURBS curve](#example-1-create-and-split-a-curve) | [Split the curve](#example-1-create-and-split-a-curve) |
 |:---:|:---:|
 | ![Four control points guide a cubic curve that arches upward.](docs/images/nurbs-curve.png) | ![The two pieces meet at (4, 3, 0) when the curve is split at u = 0.5.](docs/images/split-curve.png) |
-| **[Intersect two surfaces](#intersect-two-surfaces)** | **[View the same line in UV coordinates](#intersect-two-surfaces)** |
+| **[Intersect two surfaces](#example-2-intersect-two-surfaces)** | **[View the same line in UV coordinates](#example-2-intersect-two-surfaces)** |
 | ![The orange line shows where a horizontal sheet meets a vertical sheet.](docs/images/surface-intersection.png) | ![The orange line lies at V = 0.25 on the horizontal sheet and V = 0.5 on the vertical sheet.](docs/images/uv-curves.png) |
+
+More surface intersections with matching UV plots
+
+- [Two surfaces of revolution](#two-surfaces-of-revolution)
+- [Two crossing cylinders](#two-crossing-cylinders)
 
 ## What can you do with GeoNurbs?
 
@@ -152,6 +157,26 @@ Here, `Boundary` means the solver reached the edge of a surface.
 | `Termination`, `StartTermination`, `EndTermination` | Why the solver stopped tracing the curve. |
 
 **- More information can be found in the documentation.**
+
+### Two surfaces of revolution
+
+**3D view.** The blue curve forms a closed loop. The red curve follows the profile shared by the two surfaces.
+
+![Blue loop and red intersection curve on turquoise and orange surfaces of revolution](docs/images/revolution-intersection.png)
+
+**UV view.** Each plot shows the same intersections on one surface’s flat coordinate grid. The blue loop runs from U = 0 to U = 1. Those edges meet when the grid wraps around the surface. The red curve lies along the left edge of both plots.
+
+![Blue curve dipping in the left plot and rising in the right plot, with a red line at U = 0 in both](docs/images/revolution-intersection-uv.png)
+
+### Two crossing cylinders
+
+**3D view.** The cylinders meet along two ellipses. The red curve traces one ellipse. The green and blue curves together trace the other.
+
+![Two crossing cylinders with a red ellipse and a second ellipse drawn in green and blue](docs/images/cylinder-intersection.png)
+
+**UV view.** Why are there three curves for two ellipses? Each cylinder has a seam where its grid wraps around. In both plots, the green and blue pieces meet at U = 0.5. Their outer ends line up at the left and right edges, which meet along the seam in 3D.
+
+![Two UV plots showing the red curve crossing the green and blue pieces, which meet at U = 0.5 in both plots](docs/images/cylinder-intersection-uv.png)
 
 ## Compatibility
 
