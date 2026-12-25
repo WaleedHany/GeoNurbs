@@ -3,6 +3,8 @@
 public sealed class MarchingSettings
 {
   public double DistanceTolerance { get; init; } = 1e-7;
+  /// <summary>Maximum gap in model units for joining matching boundary ends. Zero disables this check.</summary>
+  public double ClosureTolerance { get; init; } = 1e-5;
   public double InitialStep { get; init; } = .05;
   public double MinimumStep { get; init; } = 1e-5;
   public double MaximumStep { get; init; } = .2;

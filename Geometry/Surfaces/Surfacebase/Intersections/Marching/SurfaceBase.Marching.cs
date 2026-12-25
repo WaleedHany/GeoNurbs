@@ -365,7 +365,7 @@ public abstract partial class SurfaceBase
         if (boundedStep < settings.MinimumStep)
         {
           if (settings.UseBoundaryFinishingCorrection && !repeatedContact && boundedStep > 0
-              && TryFinishMarchWithMidpoint(s1, s2, q, velocity, origin, tangent, boundedStep, settings, out fitPoint, out var boundaryPoint))
+              && TryFinishMarchWithMidpoint(s1, s2, q, velocity, origin, tangent, boundedStep, settings, out fitPoint, out var boundaryPoint, current))
           {
             if (fitPoint != null) (fitSamples ??= new()).Add((points.Count, fitPoint));
             if (boundaryPoint.Point.GetDistance(origin) > settings.DistanceTolerance) points.Add(boundaryPoint);
@@ -391,7 +391,7 @@ public abstract partial class SurfaceBase
         // A domain event replaces the marching plane with an exact edge constraint.
         // Only this verified final segment may be shorter than MinimumStep.
         if (!corrected && boundary && settings.UseBoundaryFinishingCorrection && !repeatedContact
-            && TryFinishMarchWithMidpoint(s1, s2, q, velocity, origin, tangent, boundedStep, settings, out fitPoint, out var finishedPoint))
+            && TryFinishMarchWithMidpoint(s1, s2, q, velocity, origin, tangent, boundedStep, settings, out fitPoint, out var finishedPoint, current))
         {
           if (fitPoint != null) (fitSamples ??= new()).Add((points.Count, fitPoint));
           if (finishedPoint.Point.GetDistance(origin) > settings.DistanceTolerance) points.Add(finishedPoint);
@@ -440,7 +440,7 @@ public abstract partial class SurfaceBase
               if (!ValidateMarchSegment(s1, s2, q, trial, origin, tangent, boundedStep,
                   endpoint, repeatedContact, settings, out int midpointIterations, out fitPoint,
                   forceMidpointCheck: points.Count == 1 || retry > 0 || enteringNearTangency ||
-                      analysis.Kind == TangencyClassification.Inconclusive))
+                      analysis.Kind == TangencyClassification.Inconclusive, segmentStart: current))
               {
                 if (settings.StepDiagnostics is { } rejectionStats) rejectionStats.GeometricRejections++;
                 requestedStep *= .5;
@@ -454,6 +454,17 @@ public abstract partial class SurfaceBase
         }
         // Correction or progress validation failed; halve the step and retry.
         requestedStep *= .5;
+      }
+      if (!accepted && !repeatedContact && !nearTangency && points.Count + 2 <= settings.MaximumPoints &&
+          TryCrossSharpKnot(s1, s2, q, current, tangent, settings, out var beyond, out var corner, out var outgoing))
+      {
+        arc += origin.GetDistance(corner.Point) + corner.Point.GetDistance(outgoing.Point);
+        points.Add(corner);
+        points.Add(outgoing);
+        q = beyond;
+        tangent = outgoing.Tangent;
+        step = settings.MinimumStep;
+        continue;
       }
       // No acceptable step survived the retry/minimum step limits.
       if (!accepted || acceptedQ == null) return new(points, repeatedContact
@@ -496,7 +507,7 @@ public abstract partial class SurfaceBase
         MarchingPoint? closingFitPoint = null;
         canClose = closingStep > settings.MinimumStep * .5 &&
             ValidateMarchSegment(s1, s2, previousQ, closureParameters, origin, tangent, closingStep,
-                closingPoint, repeatedContact, settings, out _, out closingFitPoint, forceMidpointCheck: true);
+                closingPoint, repeatedContact, settings, out _, out closingFitPoint, forceMidpointCheck: true, segmentStart: current);
         if (canClose) fitPoint = closingFitPoint;
       }
       if (fitPoint != null) (fitSamples ??= new()).Add((points.Count, fitPoint));
@@ -563,7 +574,8 @@ public abstract partial class SurfaceBase
 
   /// <summary>Finish at the boundary and return the verified midpoint if the fit needs it.</summary>
   private static bool TryFinishMarchWithMidpoint(SurfaceBase s1, SurfaceBase s2, double[] from, double[] velocity,
-      Vector3D origin, Vector3D tangent, double predictedStep, MarchingSettings settings, out MarchingPoint? fitPoint, out MarchingPoint endpoint)
+      Vector3D origin, Vector3D tangent, double predictedStep, MarchingSettings settings, out MarchingPoint? fitPoint, out MarchingPoint endpoint,
+      MarchingPoint? segmentStart = null)
   {
     fitPoint = null;
     endpoint = null!;
@@ -580,6 +592,103 @@ public abstract partial class SurfaceBase
     var q = new double[4];
     for (int k = 0; k < 4; k++) q[k] = Math.Clamp(from[k] + boundaryStep * velocity[k], 0, 1);
     q[fixedIndex] = velocity[fixedIndex] > 0 ? 1 : 0;
+    if (!CorrectWithFixedSurfaceParameter(s1, s2, ref q, fixedIndex, settings)) return false;
+    var frame1 = s1.CalculateNormal(q[0], q[1]); var frame2 = s2.CalculateNormal(q[2], q[3]);
+    var cross = frame1.Normal.Normalize().CrossProduct(frame2.Normal.Normalize());
+    if (!IsVectorFinite(cross) || cross.Norm() <= settings.ExactTangencyThreshold) return false;
+    var direction = cross.Normalize();
+    if (direction.DotProduct(tangent) < 0) direction = -direction;
+    if (direction.DotProduct(tangent) < Math.Cos(settings.MaximumTangentTurn)) return false;
+    var point = MarchPoint(s1, s2, q, direction);
+    var displacement = point.Point - origin;
+    double length = displacement.Norm(), forward = displacement.DotProduct(tangent);
+    if (!double.IsFinite(length) || forward < 0 || length > predictedStep * 3 + settings.DistanceTolerance
+        || (length > settings.DistanceTolerance && forward < length * Math.Cos(settings.MaximumTangentTurn))) return false;
+    double smallSegmentLimit = Math.Min(settings.MidpointCheckStepThreshold, settings.ChordTolerance);
+    if (settings.UseCurvatureStepControl && length > Math.Max(smallSegmentLimit, settings.DistanceTolerance)
+        && !ValidateMarchSegment(s1, s2, from, q, origin, tangent, forward, point, false, settings, out _, out fitPoint, forceMidpointCheck: true, segmentStart: segmentStart)) return false;
+    endpoint = point;
+    return true;
+  }
+
+  /// <summary>
+  /// After an ordinary step fails, check for a nearby internal knot where a surface
+  /// derivative nearly vanishes. Solve at the knot and just beyond it, keeping the
+  /// same UV travel direction even when the 3D tangent turns through a sharp angle.
+  /// </summary>
+  private static bool TryCrossSharpKnot(SurfaceBase s1, SurfaceBase s2, double[] from,
+      MarchingPoint current, Vector3D tangent, MarchingSettings settings,
+      out double[] next, out MarchingPoint corner, out MarchingPoint outgoing)
+  {
+    next = null!;
+    corner = null!;
+    outgoing = null!;
+    if (!GetSurfaceLocalUvDirection(current.Du1, current.Dv1, tangent, out var first) ||
+        !GetSurfaceLocalUvDirection(current.Du2, current.Dv2, tangent, out var second)) return false;
+
+    var rates = new[] { first.X, first.Y, second.X, second.Y };
+    var derivatives = new[] { current.Du1, current.Dv1, current.Du2, current.Dv2 };
+    // Allow the same three-step displacement as an ordinary corrected step,
+    // but only at the minimum step size and within the chord tolerance.
+    double limit = Math.Min(3 * settings.MinimumStep, settings.ChordTolerance);
+    for (int index = 0; index < 4; index++)
+    {
+      if ((index < 2 ? s1 : s2) is not NURBSSurfaceBase surface || rates[index] == 0) continue;
+      var knots = index % 2 == 0 ? surface.KnotsU : surface.KnotsV;
+      // Use the first knot ahead. Never step over another span or a domain edge.
+      double knot = rates[index] > 0 ? 1 : 0;
+      foreach (double value in knots)
+        if (rates[index] > 0 ? value > from[index] && value < knot : value < from[index] && value > knot)
+          knot = value;
+      double offset = knot - from[index];
+      if (knot <= 0 || knot >= 1 || offset / rates[index] > limit) continue;
+      double beyond = knot + offset;
+      bool crossesAnotherKnot = false;
+      foreach (double value in knots)
+        if (offset > 0 ? value > knot && value <= beyond : value < knot && value >= beyond)
+        {
+          crossesAnotherKnot = true;
+          break;
+        }
+      if (crossesAnotherKnot) continue;
+
+      var atKnot = (double[])from.Clone();
+      atKnot[index] = knot;
+      if (!CorrectWithFixedSurfaceParameter(s1, s2, ref atKnot, index, settings)) continue;
+      corner = MarchPoint(s1, s2, atKnot, tangent);
+      var derivative = index switch { 0 => corner.Du1, 1 => corner.Dv1, 2 => corner.Du2, _ => corner.Dv2 };
+      // A normal knot with no sharp drop in speed is not a corner.
+      const double maximumSpeedRatio = .01;
+      if (derivative.Norm() > derivatives[index].Norm() * maximumSpeedRatio) continue;
+      var incoming = corner.Point - current.Point;
+      if (incoming.Norm() > limit || incoming.Norm() <= settings.DistanceTolerance ||
+          incoming.DotProduct(tangent) < incoming.Norm() * Math.Cos(settings.MaximumTangentTurn)) continue;
+
+      next = (double[])atKnot.Clone();
+      next[index] = beyond;
+      if (!CorrectWithFixedSurfaceParameter(s1, s2, ref next, index, settings)) continue;
+      outgoing = MarchPoint(s1, s2, next, tangent);
+      var chord = outgoing.Point - corner.Point;
+      var cross = outgoing.Du1.CrossProduct(outgoing.Dv1).Normalize()
+          .CrossProduct(outgoing.Du2.CrossProduct(outgoing.Dv2).Normalize());
+      if (!IsVectorFinite(cross) || cross.Norm() <= settings.NearTangencyThreshold ||
+          chord.Norm() <= settings.DistanceTolerance || chord.Norm() > limit) continue;
+      outgoing.Tangent = cross.Normalize();
+      if (outgoing.Tangent.DotProduct(chord) < 0) outgoing.Tangent = -outgoing.Tangent;
+      if (outgoing.Tangent.DotProduct(chord) < chord.Norm() * Math.Cos(settings.MaximumTangentTurn)) continue;
+      // Store the same one-sided tangent regardless of tracing direction.
+      if (rates[index] < 0) corner.Tangent = outgoing.Tangent;
+      corner.IsSharpKnot = true;
+      return true;
+    }
+    return false;
+  }
+
+  /// <summary>Hold one U or V at a boundary or internal knot and solve S1 - S2 = 0
+  /// for the other three parameters using the three remaining Jacobian columns.</summary>
+  private static bool CorrectWithFixedSurfaceParameter(SurfaceBase s1, SurfaceBase s2,
+      ref double[] q, int fixedIndex, MarchingSettings settings)
+  {
     var unknowns = new int[3];
     for (int k = 0, column = 0; k < 4; k++) if (k != fixedIndex) unknowns[column++] = k;
     bool converged = false;
@@ -611,23 +720,7 @@ public abstract partial class SurfaceBase
       }
       if (!improved) return false;
     }
-    if (!converged) return false;
-    var frame1 = s1.CalculateNormal(q[0], q[1]); var frame2 = s2.CalculateNormal(q[2], q[3]);
-    var cross = frame1.Normal.Normalize().CrossProduct(frame2.Normal.Normalize());
-    if (!IsVectorFinite(cross) || cross.Norm() <= settings.ExactTangencyThreshold) return false;
-    var direction = cross.Normalize();
-    if (direction.DotProduct(tangent) < 0) direction = -direction;
-    if (direction.DotProduct(tangent) < Math.Cos(settings.MaximumTangentTurn)) return false;
-    var point = MarchPoint(s1, s2, q, direction);
-    var displacement = point.Point - origin;
-    double length = displacement.Norm(), forward = displacement.DotProduct(tangent);
-    if (!double.IsFinite(length) || forward < 0 || length > predictedStep * 3 + settings.DistanceTolerance
-        || (length > settings.DistanceTolerance && forward < length * Math.Cos(settings.MaximumTangentTurn))) return false;
-    double smallSegmentLimit = Math.Min(settings.MidpointCheckStepThreshold, settings.ChordTolerance);
-    if (settings.UseCurvatureStepControl && length > Math.Max(smallSegmentLimit, settings.DistanceTolerance)
-        && !ValidateMarchSegment(s1, s2, from, q, origin, tangent, forward, point, false, settings, out _, out fitPoint, forceMidpointCheck: true)) return false;
-    endpoint = point;
-    return true;
+    return converged;
   }
 
   /// <summary>Creates a marching point, reusing the first NURBS position and tangents when its normal uses the same UV.</summary>
@@ -981,6 +1074,7 @@ public abstract partial class SurfaceBase
   private static void ValidateMarchSettings(MarchingSettings s)
   {
     if (!double.IsFinite(s.DistanceTolerance) || s.DistanceTolerance <= 0 ||
+        !double.IsFinite(s.ClosureTolerance) || s.ClosureTolerance < 0 ||
         !double.IsFinite(s.MinimumStep) || s.MinimumStep <= 0 ||
         !double.IsFinite(s.MaximumStep) || !double.IsFinite(s.InitialStep) ||
         s.InitialStep < s.MinimumStep || s.MaximumStep < s.InitialStep ||

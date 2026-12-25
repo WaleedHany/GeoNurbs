@@ -113,15 +113,67 @@ public abstract partial class SurfaceBase
     }
 
     long fittingStarted = Stopwatch.GetTimestamp();
-    var result = 
-      retainedCurves.Select(trace => new SurfaceIntersection(trace.Points, trace.Termination == MarchingTermination.Closed,
-          exactBoundaryCurves.GetValueOrDefault(trace))
+    var result = new List<SurfaceIntersection>(retainedCurves.Count);
+    foreach (var trace in retainedCurves)
     {
-      Termination = trace.Points.Count == 1 ? MarchingTermination.IsolatedContact : trace.Termination,
-      StartTermination = trace.StartTermination, EndTermination = trace.EndTermination
-    }).ToList();
+      var exactCurve = exactBoundaryCurves.GetValueOrDefault(trace);
+      var termination = trace.Points.Count == 1 ? MarchingTermination.IsolatedContact : trace.Termination;
+      if (exactCurve is null && termination == MarchingTermination.Boundary &&
+          TryCloseMatchingBoundaryEnds(trace, settings))
+        termination = MarchingTermination.Closed;
+
+      result.Add(new SurfaceIntersection(trace.Points, termination == MarchingTermination.Closed, exactCurve)
+      {
+        Termination = termination,
+        StartTermination = trace.StartTermination,
+        EndTermination = trace.EndTermination
+      });
+    }
     if (diagnostics is not null) diagnostics.ResultFittingTicks += Stopwatch.GetTimestamp() - fittingStarted;
     return result;
+  }
+
+  /// <summary>Join a trace across matching U or V boundaries. Keep both UV addresses
+  /// and verify the common 3D position on both surfaces before fitting.</summary>
+  private static bool TryCloseMatchingBoundaryEnds(MarchingCurvePoints trace, MarchingSettings settings)
+  {
+    double tolerance = settings.ClosureTolerance;
+    if (tolerance == 0 || trace.Points.Count < 3 ||
+        trace.StartTermination != MarchingTermination.Boundary ||
+        trace.EndTermination != MarchingTermination.Boundary) return false;
+
+    var start = trace.Points[0];
+    var end = trace.Points[^1];
+    if (start.Point.GetDistance(end.Point) > tolerance) return false;
+
+    // At least one coordinate must span an entire domain. The remaining
+    // coordinates must agree locally or cross another seam at the same point.
+    bool crossesSeam = false;
+    foreach (double difference in new[] { start.U1 - end.U1, start.V1 - end.V1, start.U2 - end.U2, start.V2 - end.V2 })
+    {
+      if (Math.Abs(difference) >= 1 - 1e-12) crossesSeam = true;
+      else if (Math.Abs(difference) > settings.DuplicateTraceParameterTolerance) return false;
+    }
+    if (!crossesSeam) return false;
+    // A very short open trace can lie entirely inside the tolerance ball.
+    bool leftStart = false;
+    foreach (var sample in trace.Points)
+      if (sample.Point.GetDistance(start.Point) > tolerance)
+      {
+        leftStart = true;
+        break;
+      }
+    if (!leftStart) return false;
+
+    var common = (start.Point + end.Point) * .5;
+    if (!(common.GetDistance(start.Surface1.Evaluate(start.U1, start.V1)) <= tolerance &&
+          common.GetDistance(start.Surface2.Evaluate(start.U2, start.V2)) <= tolerance &&
+          common.GetDistance(end.Surface1.Evaluate(end.U1, end.V1)) <= tolerance &&
+          common.GetDistance(end.Surface2.Evaluate(end.U2, end.V2)) <= tolerance)) return false;
+
+    start.Point = common;
+    end.Point = common;
+    return true;
   }
 
   /// <summary>Reuses exact-parameter evaluations while inverting many points on a boundary curve in this solve.</summary>

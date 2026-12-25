@@ -6,6 +6,14 @@ GeoNurbs supports **Bézier curves and surfaces, B-splines, and NURBS** (Non-Uni
 
 > **Development status** — GeoNurbs is under active development. Some intersections can be incomplete, especially when curves or surfaces barely touch. Solid modeling is planned.
 
+## Example gallery
+
+| [Create a NURBS curve](#create-and-split-a-curve) | [Split the curve](#create-and-split-a-curve) |
+|:---:|:---:|
+| ![Four control points guide a cubic curve that arches upward.](docs/images/nurbs-curve.png) | ![The two pieces meet at (4, 3, 0) when the curve is split at u = 0.5.](docs/images/split-curve.png) |
+| **[Intersect two surfaces](#intersect-two-surfaces)** | **[View the same line in UV coordinates](#intersect-two-surfaces)** |
+| ![The orange line shows where a horizontal sheet meets a vertical sheet.](docs/images/surface-intersection.png) | ![The orange line lies at V = 0.25 on the horizontal sheet and V = 0.5 on the vertical sheet.](docs/images/uv-curves.png) |
+
 ## What can you do with GeoNurbs?
 
 | Task | What you can do |

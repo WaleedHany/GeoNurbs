@@ -85,7 +85,7 @@ public abstract partial class SurfaceBase
   private static bool ValidateMarchSegment(SurfaceBase s1, SurfaceBase s2,
       double[] from, double[] to, Vector3D origin, Vector3D tangent, double step,
       MarchingPoint endpoint, bool repeatedContact, MarchingSettings settings, out int iterations,
-      out MarchingPoint? fitPoint, bool forceMidpointCheck)
+      out MarchingPoint? fitPoint, bool forceMidpointCheck, MarchingPoint? segmentStart = null)
   {
     fitPoint = null;
     iterations = 0;
@@ -174,10 +174,26 @@ public abstract partial class SurfaceBase
     {
       double fitTolerance = settings.InterpolationTolerance;
       var error = (p1 - origin) - .5 * chord - (Math.Sqrt(chordSquared) / 8) * (tangent - endpoint.Tangent);
-      if (error.CrossProduct(direction).DistanceSquared() > fitTolerance * fitTolerance)
+      // A smooth 3D segment can still change speed rapidly in UV. Keep the
+      // corrected midpoint for fitting only, without changing the next march step.
+      if (error.CrossProduct(direction).DistanceSquared() > fitTolerance * fitTolerance ||
+          (segmentStart != null &&
+           (DerivativeMagnitudeChangedByMoreThanTwofold(segmentStart.Du1, endpoint.Du1) ||
+            DerivativeMagnitudeChangedByMoreThanTwofold(segmentStart.Dv1, endpoint.Dv1) ||
+            DerivativeMagnitudeChangedByMoreThanTwofold(segmentStart.Du2, endpoint.Du2) ||
+            DerivativeMagnitudeChangedByMoreThanTwofold(segmentStart.Dv2, endpoint.Dv2))))
         fitPoint = new(s1, s2, middle[0], middle[1], middle[2], middle[3],
             frame1.TangentU, frame1.TangentV, frame2.TangentU, frame2.TangentV, p1, direction);
     }
     return true;
+  }
+
+  /// <summary>Compare squared lengths so a factor of two needs no division or square root.</summary>
+  private static bool DerivativeMagnitudeChangedByMoreThanTwofold(Vector3D start, Vector3D end)
+  {
+    const double ratio = 2;
+    double startSquared = start.DistanceSquared();
+    double endSquared = end.DistanceSquared();
+    return Math.Max(startSquared, endSquared) > ratio * ratio * Math.Min(startSquared, endSquared);
   }
 }

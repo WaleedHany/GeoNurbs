@@ -109,14 +109,18 @@ internal static class IntersectionCurveInterpolation
   internal static (NURBSCurveBase Curve, NURBSCurveBase? Surface1ParameterCurve, NURBSCurveBase? Surface2ParameterCurve)
       Fit(List<MarchingPoint> samples, List<Vector3D> positions, double length)
   {
+    bool hasSharpKnot = samples.Exists(point => point.IsSharpKnot);
     var derivatives = SelectInterpolationDerivatives(positions, samples.Select(sample => sample.Tangent).ToList(), length);
+    if (derivatives is null && hasSharpKnot) return FitLinear(samples, positions);
     if (derivatives is null) return (GeneralBspLineInterpolationCurve.InterpolatePositions(positions), null, null);
     var parameters = KnotsHelpers.SetKnots(positions, Parameterization.ChordLength);
     for (int i = 1; i < parameters.Count; i++)
       if (!(parameters[i] > parameters[i - 1]))
         return (GeneralBspLineInterpolationCurve.InterpolatePositions(positions), null, null);
 
-    var knots = CreateInterpolationKnots(parameters, derivatives);
+    var knots = hasSharpKnot ? CreateCornerKnots(samples, parameters, derivatives)
+                             : CreateInterpolationKnots(parameters, derivatives);
+    if (knots is null) return FitLinear(samples, positions);
     int count = knots.Count - Degree - 1;
     var spans = new int[samples.Count];
     int bandwidth = GetInterpolationBandwidth(parameters, knots, derivatives, spans);
@@ -124,6 +128,7 @@ internal static class IntersectionCurveInterpolation
     var coordinates = new double[count, 7];
     if (!FillInterpolationEquations(samples, parameters, derivatives, knots, spans, bandwidth, coefficients, coordinates))
     {
+      if (hasSharpKnot) return FitLinear(samples, positions);
       // A singular surface frame cannot give unique UV rates. Keep the original 3D fit.
       try
       {
@@ -136,7 +141,8 @@ internal static class IntersectionCurveInterpolation
       }
     }
     if (!Matrix.SolveBandedSystem(coefficients, bandwidth, bandwidth, coordinates, out var controls))
-      return (GeneralBspLineInterpolationCurve.InterpolatePositions(positions, maxDegree: 1), null, null);
+      return hasSharpKnot ? FitLinear(samples, positions)
+          : (GeneralBspLineInterpolationCurve.InterpolatePositions(positions, maxDegree: 1), null, null);
 
     var spatialControls = new List<Vector3D>(count);
     var firstUvControls = new List<Vector3D>(count);
@@ -147,10 +153,63 @@ internal static class IntersectionCurveInterpolation
       firstUvControls.Add(new(controls[row, 3], controls[row, 4], 0));
       secondUvControls.Add(new(controls[row, 5], controls[row, 6], 0));
     }
+    // Clamped ends interpolate their controls. Remove solve roundoff at a
+    // shared 3D endpoint without joining the two independent UV endpoints.
+    if (positions[0].GetDistance(positions[^1]) == 0)
+    {
+      spatialControls[0] = positions[0];
+      spatialControls[^1] = positions[0];
+    }
     var curve = new NURBSCurve(spatialControls, Degree, knots: knots, parameterization: Parameterization.ChordLength);
     if (!MatchesMarchingData(curve, positions, parameters, derivatives))
-      return (GeneralBspLineInterpolationCurve.InterpolatePositions(positions, maxDegree: 1), null, null);
+      return hasSharpKnot ? FitLinear(samples, positions)
+          : (GeneralBspLineInterpolationCurve.InterpolatePositions(positions, maxDegree: 1), null, null);
     return (curve, CreateParameterCurve(firstUvControls, knots), CreateParameterCurve(secondUvControls, knots));
+  }
+
+  private static (NURBSCurveBase, NURBSCurveBase?, NURBSCurveBase?) FitLinear(
+      List<MarchingPoint> samples, List<Vector3D> positions)
+  {
+    var linear = GeneralBspLineInterpolationCurve.InterpolatePositions(positions, maxDegree: 1,
+        parameterization: Parameterization.ChordLength);
+    var first = new List<Vector3D>(samples.Count);
+    var second = new List<Vector3D>(samples.Count);
+    foreach (var sample in samples)
+    {
+      first.Add(new(sample.U1, sample.V1, 0));
+      second.Add(new(sample.U2, sample.V2, 0));
+    }
+    return (linear, new NURBSCurve(first, 1, null, new(linear.Knots), true, false),
+        new NURBSCurve(second, 1, null, new(linear.Knots), true, false));
+  }
+
+  /// <summary>Build clamped cubic knot spans on each side of a sharp point.
+  /// Share its position row, omit its tangent row and use three knots for C0 continuity.</summary>
+  private static List<double>? CreateCornerKnots(List<MarchingPoint> samples,
+      List<double> parameters, Vector3D?[] derivatives)
+  {
+    var knots = new List<double> { 0, 0, 0, 0 };
+    var constraints = new List<double>();
+    for (int i = 0; i < samples.Count; i++)
+    {
+      bool corner = i > 0 && i < samples.Count - 1 && samples[i].IsSharpKnot;
+      if (corner) derivatives[i] = null;
+      constraints.Add(parameters[i]);
+      if (derivatives[i].HasValue) constraints.Add(parameters[i]);
+      if (!corner && i < samples.Count - 1) continue;
+
+      if (constraints.Count < Degree + 1) return null;
+      // For m equations the cubic piece needs m - 4 interior knots.
+      // Keep the middle m - 4 constraint parameters so short steps stay local.
+      // A position alone gives a simple knot and a tangent adds a second copy.
+      for (int j = 2; j < constraints.Count - 2; j++)
+        knots.Add(constraints[j]);
+      for (int j = 0; j < Degree; j++) knots.Add(parameters[i]);
+      constraints.Clear();
+      constraints.Add(parameters[i]);
+    }
+    knots.Add(1);
+    return knots;
   }
 
   /// <summary>Store U and V in X and Y. Each curve owns its knot list and needs no display samples.</summary>

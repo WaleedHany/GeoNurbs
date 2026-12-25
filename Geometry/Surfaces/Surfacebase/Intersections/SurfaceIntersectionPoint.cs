@@ -39,6 +39,7 @@ public class MarchingPoint
   public SurfaceBase Surface2 { get; set; }
   public Vector3D Point { get; set; }
   public Vector3D Tangent { get; set; }
+  internal bool IsSharpKnot { get; set; }
   public MarchingPoint(SurfaceBase surface1, SurfaceBase surface2, double u1, double v1, double u2, double v2,
       Vector3D du1, Vector3D dv1, Vector3D du2, Vector3D dv2, Vector3D point, Vector3D tangent)
   {

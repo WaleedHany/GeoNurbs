@@ -147,12 +147,13 @@ public abstract partial class SurfaceBase
   private static List<MarchingPoint> ReverseIntersectionTracePoints(List<MarchingPoint> points)
     => points.AsEnumerable().Reverse().Select(point => new MarchingPoint(point.Surface1, point.Surface2,
         point.U1, point.V1, point.U2, point.V2, point.Du1, point.Dv1, point.Du2, point.Dv2,
-        point.Point, point.Tangent.Negate())).ToList();
+        point.Point, point.Tangent.Negate()) { IsSharpKnot = point.IsSharpKnot }).ToList();
 
   /// <summary>Copies all acceptance settings; changes only the initial step and the recovery work limits.</summary>
   private static MarchingSettings CreateEndpointRecoverySettings(MarchingSettings source, int prefixCount, int attempt)
     => new()
     {
+      ClosureTolerance = source.ClosureTolerance,
       DistanceTolerance = source.DistanceTolerance, MinimumStep = source.MinimumStep, MaximumStep = source.MaximumStep,
       InitialStep = Math.Max(source.MinimumStep, source.InitialStep * (attempt == 0 ? .5 : .25)),
       MaximumPoints = (int)Math.Min(int.MaxValue, (long)prefixCount + source.MaximumAdditionalRecoveryPoints),
