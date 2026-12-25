@@ -8,19 +8,17 @@ GeoNurbs applies Parametric forms of curves and surfaces, the library supports *
 
 ## What can you do with GeoNurbs?
 
-| Feature | Example |
+| Feature | Description |
 | --- | --- |
-| **Create curves**<br>Use control points to guide a curve or make it pass through a set of points. GeoNurbs supports Bézier, B-spline and NURBS curves, Catmull–Rom and Bessel–Overhauser interpolation, circles and ellipses. | **NURBS curve**<br>![Orange curve guided by green control points connected by dashed lines](docs/images/nurbs-curve-control-points.png)<br>The curve bends toward the green control points. |
-| **Create surfaces**<br>Build a Bézier patch or NURBS surface from a grid of control points, or fit a B-spline surface through a grid of known points. | **NURBS surface**<br>![Turquoise surface with a grid following its ridges and valleys](docs/images/nurbs-surface.png)<br>The grid follows the two directions on the surface, called U and V. |
-| **Guide a curve’s shape**<br>Set the tangent direction at the endpoints, at selected points or at every point during interpolation. | Control how a curve enters or leaves a point. |
-| **Build a surface from a curve**<br>Rotate a profile around an axis or sweep it along a path. | Rotate a profile to make a vase, or sweep a circle along a path to make a pipe. |
-| **[Create and split a curve](#example-1-create-and-split-a-curve)**<br>Divide a curve into pieces or extract the part between two positions. | **Split curve**<br>![Orange and blue sections of a wave-shaped curve meeting at a white point](docs/images/curve-split-colored.png)<br>The white dot marks the shared endpoint of the two pieces. |
-| **Refine a shape**<br>Insert knots to add control points without changing the shape of a curve or surface. | Adjust a smaller part of a curve while leaving the rest in place. |
-| **Project a point**<br>Find the closest point on a curve or surface and its local coordinates. | Snap a mouse click to a curve. |
-| **Evaluate a shape**<br>Find positions, tangents and surface normals. Extract a curve by holding U or V constant. | Find the direction perpendicular to a surface at a chosen point. |
-| **Find intersections**<br>Intersect two curves, a curve and a surface, or two surfaces. Results can include isolated points, overlapping sections and closed loops. | Detect where shapes cross, touch or overlap, including cases where they meet at a very shallow angle. |
-| **Intersect two surfaces of revolution**<br>The blue curve forms a closed loop. It runs from U = 0 to U = 1 in each plot because those edges meet when the grid wraps around the surface. The red curve follows the shared profile along the left edge of each plot. | **3D intersection**<br>![Blue loop and red curve on two surfaces of revolution](docs/images/revolution-intersection.png)<br>**UV plots**<br>![Blue curve dipping on the left and rising on the right, with red lines at U = 0](docs/images/revolution-intersection-uv.png) |
-| **Intersect two cylinders**<br>The cylinders meet along two ellipses. Red traces one ellipse. Green and blue trace the other in two pieces. In each plot, the pieces meet at U = 0.5. Their outer ends meet in 3D where the grid wraps around the cylinder. | **3D intersection**<br>![Crossing cylinders with a red ellipse and a second ellipse in green and blue](docs/images/cylinder-intersection.png)<br>**UV plots**<br>![Red curve crossing the green and blue pieces on both UV grids](docs/images/cylinder-intersection-uv.png) |
+| Curve creation | Shapes can be drawn given control points, or by interpolation through the given points. Supported Shapes include:<br>Bézier curves.<br>Catmull–Rom and Bessel–Overhauser interpolation curves.<br>BSplines and NURBS curves.<br>General Interpolation B-Spline curves.<br>Circular and Eliptical curves.<br><br>**Example**<br>![NURBS curve](docs/images/nurbs-curve-control-points.png) |
+| Surface creation | Shapes can be drawn given control points, or by interpolation through the given points. Supported Shapes include:<br>Bezier surface patches.<br>NURBS Surface.<br>B-Spline interpolation surface.<br>Surface of revolution.<br>Swept surfaces.<br><br>**Example**<br>![NURBS surface](docs/images/nurbs-surface.png) |
+| Curve Shape Guidance | By setting/modifying tangents at the ends, selected points, or at every given point. This controls how the curve interpolates points. |
+| Build a surface from a curve | Surface of Revolution: Rotate a profile around an axis to make a vase.<br>Swept Surface: sweep a profile along a path to make a pipe. |
+| Shape Splitting | Cut a curve or surface into separate pieces or extract just the section between two positions.<br><br>**Example**<br>![Split curve](docs/images/curve-split-colored.png) |
+| Shape Refieining | Insert knots to add control points without changing the shape of a curve or surface. You can then adjust smaller parts of the shape. |
+| Point Projection | Find the closest point on a curve or surface and its local coordinates. For example, snap a mouse click to a curve. |
+| Shape Evaluation | Find a point, the direction of a curve (its tangent), or a direction perpendicular to a surface (its normal).<br>Finding iso-parametric curves on surfaces. |
+| Find intersections | Curve–curve, curve–surface and surface–surface intersections. Including isolated contacts, tangential and near tangential intersections and overlaping curves.<br>Results can include individual points, overlapping sections, and closed loops.<br><br>**Example 1**<br>![Intersecting surfaces of revolution](docs/images/revolution-intersection.png)<br>![UV curves for the surfaces of revolution](docs/images/revolution-intersection-uv.png)<br><br>**Example 2**<br>![Intersecting cylinders](docs/images/cylinder-intersection.png)<br>![UV curves for the cylinders](docs/images/cylinder-intersection-uv.png) |
 
 ## Quick start
 
